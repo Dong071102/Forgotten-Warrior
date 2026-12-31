@@ -5,7 +5,7 @@
     <CheckEolWorkloads>false</CheckEolWorkloads>
     <ValidateXcodeVersion>false</ValidateXcodeVersion>
     <OutputType>Exe</OutputType>
-    <SupportedOSPlatformVersion>14.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
     <ApplicationTitle>Forgotten Warrior</ApplicationTitle>
     <ApplicationId>com.forgottenwarrior.vn</ApplicationId>
     <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
