@@ -25,27 +25,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 10 SDK
+      - name: Setup .NET 10.0.100 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.100'
 
-      - name: Select Xcode and install latest .NET 10 iOS workload
+      - name: Select Xcode 26.0 and install matching .NET 10 iOS 26.0 workload
         run: |
-          XCODES=$(ls -d /Applications/Xcode*.app 2>/dev/null | tr '\n' ' ')
-          echo "::notice::Installed Xcodes: $XCODES"
+          sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
           XCODE_VER=$(xcodebuild -version | head -n 1)
           echo "::notice::Active Xcode: $XCODE_VER ($(xcode-select -p))"
 
-          SDK_VER=$(dotnet --list-sdks | grep '^10\.' | tail -n 1 | awk '{print $1}')
+          SDK_VER=$(dotnet --list-sdks | grep '^10\.0\.100' | head -n 1 | awk '{print $1}')
           echo "Pinning SDK: $SDK_VER"
           dotnet new globaljson --sdk-version "$SDK_VER" --force
           dotnet --version
-          dotnet workload install ios
+          dotnet workload install ios --skip-manifest-update
 
       - name: Build unsigned iOS app bundle (arm64)
         run: |
           set -o pipefail
+          unset SDKROOT
           dotnet publish ForgottenWarriorIOS/ForgottenWarriorIOS.csproj \
             -f net10.0-ios \
             -c Release \
