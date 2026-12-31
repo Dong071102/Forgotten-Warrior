@@ -10,6 +10,10 @@ on:
       - 'ForgottenWarriorPC/assets/**'
       - '.github/workflows/build-ios-ipa.yml'
 
+concurrency:
+  group: ios-ipa-build
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -24,17 +28,32 @@ jobs:
       - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.100'
 
-      - name: Pin .NET 10 SDK and install iOS workload
+      - name: Select newest Xcode and install matching .NET iOS workload
         run: |
-          SDK_VER=$(dotnet --list-sdks | grep '^10\.' | tail -n 1 | awk '{print $1}')
+          echo "Installed Xcodes:"
+          ls -d /Applications/Xcode*.app || true
+          NEWEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$NEWEST_XCODE" ]; then
+            echo "Selecting $NEWEST_XCODE"
+            sudo xcode-select -s "$NEWEST_XCODE/Contents/Developer"
+          fi
+          XCODE_VER=$(xcodebuild -version | head -n 1)
+          echo "Active Xcode: $XCODE_VER"
+          echo "::notice::Active Xcode: $XCODE_VER"
+
+          SDK_VER=$(dotnet --list-sdks | grep '^10\.' | head -n 1 | awk '{print $1}')
           echo "Pinning SDK: $SDK_VER"
           dotnet new globaljson --sdk-version "$SDK_VER" --force
           dotnet --version
-          xcode-select -p
-          xcodebuild -version
-          dotnet workload install ios
+
+          # Use --skip-manifest-update so the workload matches Xcode 26.x instead of requiring unreleased/newer Xcode 27.3
+          if echo "$XCODE_VER" | grep -q "Xcode 27"; then
+            dotnet workload install ios
+          else
+            dotnet workload install ios --skip-manifest-update
+          fi
 
       - name: Build unsigned iOS app bundle (arm64)
         run: |
