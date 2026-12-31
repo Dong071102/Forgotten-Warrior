@@ -48,7 +48,7 @@ jobs:
 
       - name: Build unsigned iOS app bundle (arm64)
         run: |
-          set -o pipefail
+          set +e
           unset SDKROOT
           dotnet publish ForgottenWarriorIOS/ForgottenWarriorIOS.csproj \
             -f net9.0-ios \
@@ -60,12 +60,17 @@ jobs:
             -p:CheckEolWorkloads=false \
             -p:ValidateXcodeVersion=false \
             -p:MtouchUseLlvm=false \
-            -p:BuildIpa=false 2>&1 | tee build.log || {
-              grep -E "error [A-Z0-9]+:|error :" build.log | head -n 20 | while IFS= read -r line; do
+            -p:BuildIpa=false 2>&1 | tee build.log
+          RC=${PIPESTATUS[0]}
+          if [ "$RC" -ne 0 ]; then
+            echo "::error::dotnet publish exited with code $RC"
+            tail -n 30 build.log | while IFS= read -r line; do
+              if [ -n "$line" ]; then
                 echo "::error::$line"
-              done
-              exit 1
-            }
+              fi
+            done
+            exit "$RC"
+          fi
 
       - name: Extract app version
         id: ver
