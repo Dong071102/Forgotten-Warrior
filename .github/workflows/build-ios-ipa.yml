@@ -25,22 +25,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 9 SDK
+      - name: Setup .NET 9.0.306 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.x'
+          dotnet-version: '9.0.306'
 
-      - name: Select Xcode 16.4 and install .NET 9 iOS workload
+      - name: Select Xcode 16.4 and install bundled iOS 18.5 workload
         run: |
           sudo xcode-select -s /Applications/Xcode_16.4.0.app/Contents/Developer
           XCODE_VER=$(xcodebuild -version | head -n 1)
           echo "::notice::Active Xcode: $XCODE_VER ($(xcode-select -p))"
 
-          SDK_VER=$(dotnet --list-sdks | grep '^9\.' | tail -n 1 | awk '{print $1}')
+          SDK_VER=$(dotnet --list-sdks | grep '^9\.0\.306' | head -n 1 | awk '{print $1}')
           echo "Pinning SDK: $SDK_VER"
           dotnet new globaljson --sdk-version "$SDK_VER" --force
           dotnet --version
-          dotnet workload install ios
+          dotnet workload install ios --skip-manifest-update
 
       - name: Build unsigned iOS app bundle (arm64)
         run: |
