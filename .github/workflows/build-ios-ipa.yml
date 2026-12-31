@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-ipa:
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - name: Checkout repository
@@ -30,18 +30,19 @@ jobs:
         with:
           dotnet-version: '10.0.100'
 
-      - name: Select newest valid Xcode and install matching .NET iOS workload
+      - name: Select verified Xcode and install matching .NET iOS workload
         run: |
           echo "Installed Xcodes:"
           ls -d /Applications/Xcode*.app || true
           VALID_XCODE=""
           for x in $(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V); do
-            if [ -d "$x/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk" ] && [ -d "$x/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk" ]; then
+            SDK_DIR="$x/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+            if [ -d "$SDK_DIR" ] && DEVELOPER_DIR="$x/Contents/Developer" "$x/Contents/Developer/usr/bin/xcodebuild" -sdk "$SDK_DIR" -find clang >/dev/null 2>&1; then
               VALID_XCODE="$x"
+              echo "Verified working Xcode: $x"
             fi
           done
           if [ -n "$VALID_XCODE" ]; then
-            echo "Selecting valid Xcode: $VALID_XCODE"
             sudo xcode-select -s "$VALID_XCODE/Contents/Developer"
           fi
           XCODE_VER=$(xcodebuild -version | head -n 1)
