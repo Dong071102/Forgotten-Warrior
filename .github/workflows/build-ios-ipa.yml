@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-ipa:
-    runs-on: macos-15
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
@@ -32,7 +32,11 @@ jobs:
 
       - name: Select Xcode 16.4 and install bundled iOS 18.5 workload
         run: |
-          sudo xcode-select -s /Applications/Xcode_16.4.0.app/Contents/Developer
+          if [ -d /Applications/Xcode_16.4.0.app/Contents/Developer ]; then
+            sudo xcode-select -s /Applications/Xcode_16.4.0.app/Contents/Developer
+          elif [ -d /Applications/Xcode_16.4.app/Contents/Developer ]; then
+            sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          fi
           XCODE_VER=$(xcodebuild -version | head -n 1)
           echo "::notice::Active Xcode: $XCODE_VER ($(xcode-select -p))"
 
