@@ -21,23 +21,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 8 SDK
+      - name: Setup .NET 9 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '9.0.x'
 
-      - name: Install .NET iOS workload
-        run: dotnet workload install ios
+      - name: Check Xcode and install .NET iOS workload
+        run: |
+          xcode-select -p
+          xcodebuild -version
+          dotnet workload install ios
 
       - name: Build unsigned iOS app bundle (arm64)
         run: |
+          set -o pipefail
           dotnet publish ForgottenWarriorIOS/ForgottenWarriorIOS.csproj \
-            -f net8.0-ios \
+            -f net9.0-ios \
             -c Release \
             -r ios-arm64 \
             -p:EnableCodeSigning=false \
             -p:CodesignRequireProvisioningProfile=false \
-            -p:BuildIpa=false
+            -p:_RequireCodeSigning=false \
+            -p:BuildIpa=false 2>&1 | tee build.log || {
+              grep -E "error [A-Z0-9]+:|error :" build.log | head -n 20 | while IFS= read -r line; do
+                echo "::error::$line"
+              done
+              exit 1
+            }
 
       - name: Extract app version
         id: ver
@@ -50,9 +60,9 @@ jobs:
 
       - name: Package versioned IPA
         run: |
-          APP_PATH=$(find ForgottenWarriorIOS/bin/Release/net8.0-ios/ios-arm64 -maxdepth 3 -name "*.app" -type d | head -n 1)
+          APP_PATH=$(find ForgottenWarriorIOS/bin/Release/net9.0-ios/ios-arm64 -maxdepth 3 -name "*.app" -type d | head -n 1)
           if [ -z "$APP_PATH" ]; then
-            echo "ERROR: Could not locate compiled .app bundle!"
+            echo "::error::Could not locate compiled .app bundle!"
             exit 1
           fi
           IPA_NAME="${{ steps.ver.outputs.ipa_name }}"
