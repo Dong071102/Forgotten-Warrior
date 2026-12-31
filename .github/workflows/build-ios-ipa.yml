@@ -10,6 +10,9 @@ on:
       - 'ForgottenWarriorPC/assets/**'
       - '.github/workflows/build-ios-ipa.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-ipa:
     runs-on: macos-latest
@@ -68,3 +71,17 @@ jobs:
           name: ForgottenWarrior-iOS-v${{ steps.ver.outputs.version }}
           path: ${{ steps.ver.outputs.ipa_name }}
           retention-days: 30
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.ver.outputs.version }}"
+          IPA_NAME="${{ steps.ver.outputs.ipa_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA_NAME" --clobber
+          else
+            gh release create "$TAG" "$IPA_NAME" \
+              --title "Forgotten Warrior iOS ${TAG}" \
+              --notes "Forgotten Warrior iOS (Landscape, 60 FPS interpolation, circular joystick, Attack/Jump/Skill/+HP/+MP)."
+          fi
