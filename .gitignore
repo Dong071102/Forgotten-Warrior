@@ -1,0 +1,9 @@
+# Build outputs
+**/bin/
+**/obj/
+Play/save/
+*.ipa
+*.user
+*.suo
+.vs/
+.DS_Store
