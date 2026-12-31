@@ -30,14 +30,14 @@ jobs:
         with:
           dotnet-version: '9.0.306'
 
-      - name: Select default Xcode.app and install bundled iOS 18.5 workload
+      - name: Select Xcode_16.4.app and install bundled iOS 18.5 workload
         run: |
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
           sudo xcodebuild -license accept || true
+          echo "/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin" >> "$GITHUB_PATH"
           XCODE_VER=$(xcodebuild -version | head -n 1)
-          echo "::notice::Xcode.app target: $(readlink /Applications/Xcode.app || echo real) | $XCODE_VER"
-          echo "::notice::xcrun clang: $(xcrun --find clang 2>&1)"
-          echo "::notice::xcrun iphoneos clang: $(xcrun --sdk iphoneos --find clang 2>&1)"
+          echo "::notice::Active Xcode: $XCODE_VER ($(xcode-select -p))"
+          echo "::notice::xcrun clang++: $(xcrun --find clang++ 2>&1)"
 
           SDK_VER=$(dotnet --list-sdks | grep '^9\.0\.306' | head -n 1 | awk '{print $1}')
           echo "Pinning SDK: $SDK_VER"
@@ -50,6 +50,8 @@ jobs:
           set +e
           unset SDKROOT
           unset DEVELOPER_DIR
+          export CC="/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang"
+          export CXX="/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++"
           dotnet publish ForgottenWarriorIOS/ForgottenWarriorIOS.csproj \
             -f net9.0-ios \
             -c Release \
