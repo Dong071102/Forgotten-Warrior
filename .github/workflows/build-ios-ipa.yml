@@ -60,6 +60,11 @@ jobs:
         run: |
           set +e
           unset SDKROOT
+          TARGETS_FILE=$(find /Users/runner/.dotnet/packs -name "Xamarin.Shared.Sdk.targets" | head -n 1)
+          if [ -n "$TARGETS_FILE" ]; then
+            echo "::notice::Line 1293 context: $(sed -n '1288,1302p' "$TARGETS_FILE" | tr '\n' ' ')"
+          fi
+          echo "::notice::xcodebuild -showsdks: $(xcodebuild -showsdks 2>&1 | grep -E 'macosx|iphoneos' | tr '\n' ' ')"
           dotnet publish ForgottenWarriorIOS/ForgottenWarriorIOS.csproj \
             -f net9.0-ios \
             -c Release \
@@ -69,6 +74,7 @@ jobs:
             -p:_RequireCodeSigning=false \
             -p:CheckEolWorkloads=false \
             -p:ValidateXcodeVersion=false \
+            -p:UseInterpreter=true \
             -p:MtouchUseLlvm=false \
             -p:BuildIpa=false 2>&1 | tee build.log
           RC=${PIPESTATUS[0]}
