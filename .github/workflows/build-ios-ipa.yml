@@ -60,11 +60,10 @@ jobs:
         run: |
           set +e
           unset SDKROOT
-          TARGETS_FILE=$(find /Users/runner/.dotnet/packs -name "Xamarin.Shared.Sdk.targets" | head -n 1)
-          if [ -n "$TARGETS_FILE" ]; then
-            echo "::notice::Line 1293 context: $(sed -n '1288,1302p' "$TARGETS_FILE" | tr '\n' ' ')"
+          TARGETS_FILE="/Users/runner/.dotnet/packs/Microsoft.iOS.Sdk.net9.0_18.0/18.0.9617/targets/Xamarin.Shared.Sdk.targets"
+          if [ -f "$TARGETS_FILE" ]; then
+            echo "::notice::L1293: $(sed -n '1285,1310p' "$TARGETS_FILE" | tr '\n' ' ')"
           fi
-          echo "::notice::xcodebuild -showsdks: $(xcodebuild -showsdks 2>&1 | grep -E 'macosx|iphoneos' | tr '\n' ' ')"
           dotnet publish ForgottenWarriorIOS/ForgottenWarriorIOS.csproj \
             -f net9.0-ios \
             -c Release \
@@ -80,10 +79,8 @@ jobs:
           RC=${PIPESTATUS[0]}
           if [ "$RC" -ne 0 ]; then
             echo "::error::dotnet publish exited with code $RC"
-            tail -n 30 build.log | while IFS= read -r line; do
-              if [ -n "$line" ]; then
-                echo "::error::$line"
-              fi
+            grep -iE "clang|AOTCompile|CompileNativeCode|SDKROOT|error :" build.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::$line"
             done
             exit "$RC"
           fi
