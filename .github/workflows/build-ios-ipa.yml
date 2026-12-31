@@ -25,34 +25,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 10.0.100 SDK
+      - name: Setup .NET 9 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.100'
+          dotnet-version: '9.0.x'
 
-      - name: Select Xcode 26.0 and install matching .NET 10 iOS 26.0 workload
+      - name: Select Xcode 16.4 and install .NET 9 iOS workload
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_16.4.0.app/Contents/Developer
           XCODE_VER=$(xcodebuild -version | head -n 1)
           echo "::notice::Active Xcode: $XCODE_VER ($(xcode-select -p))"
 
-          SDK_VER=$(dotnet --list-sdks | grep '^10\.0\.100' | head -n 1 | awk '{print $1}')
+          SDK_VER=$(dotnet --list-sdks | grep '^9\.' | tail -n 1 | awk '{print $1}')
           echo "Pinning SDK: $SDK_VER"
           dotnet new globaljson --sdk-version "$SDK_VER" --force
           dotnet --version
-          dotnet workload install ios --skip-manifest-update
+          dotnet workload install ios
 
       - name: Build unsigned iOS app bundle (arm64)
         run: |
           set -o pipefail
           unset SDKROOT
           dotnet publish ForgottenWarriorIOS/ForgottenWarriorIOS.csproj \
-            -f net10.0-ios \
+            -f net9.0-ios \
             -c Release \
             -r ios-arm64 \
             -p:EnableCodeSigning=false \
             -p:CodesignRequireProvisioningProfile=false \
             -p:_RequireCodeSigning=false \
+            -p:CheckEolWorkloads=false \
             -p:ValidateXcodeVersion=false \
             -p:MtouchUseLlvm=false \
             -p:BuildIpa=false 2>&1 | tee build.log || {
@@ -73,7 +74,7 @@ jobs:
 
       - name: Package versioned IPA
         run: |
-          APP_PATH=$(find ForgottenWarriorIOS/bin/Release/net10.0-ios/ios-arm64 -maxdepth 3 -name "*.app" -type d | head -n 1)
+          APP_PATH=$(find ForgottenWarriorIOS/bin/Release/net9.0-ios/ios-arm64 -maxdepth 3 -name "*.app" -type d | head -n 1)
           if [ -z "$APP_PATH" ]; then
             echo "::error::Could not locate compiled .app bundle!"
             exit 1
