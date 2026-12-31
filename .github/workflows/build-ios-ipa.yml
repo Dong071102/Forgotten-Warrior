@@ -65,6 +65,7 @@ jobs:
             -p:EnableCodeSigning=false \
             -p:CodesignRequireProvisioningProfile=false \
             -p:_RequireCodeSigning=false \
+            -p:ValidateXcodeVersion=false \
             -p:BuildIpa=false 2>&1 | tee build.log || {
               grep -E "error [A-Z0-9]+:|error :" build.log | head -n 20 | while IFS= read -r line; do
                 echo "::error::$line"
